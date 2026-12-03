@@ -445,13 +445,15 @@
       // ============================================
       // 4. HELPERS DE API
       // ============================================
+      const API_BASE = location.port === "5501" ? "http://localhost:3000/api" : "/api";
+
       async function apiFetch(path, options = {}) {
         const headers = {
           "Content-Type": "application/json",
           Authorization: `Bearer ${localStorage.getItem("tasklyToken")}`,
           ...(options.headers || {}),
         };
-        const response = await fetch(`/api${path}`, { ...options, headers });
+        const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
 
         if (response.status === 401) {
           localStorage.removeItem("tasklyToken");
@@ -815,14 +817,26 @@
             const taskIndex = tasks.findIndex((t) => t.id === id);
             if (taskIndex === -1) return;
 
-            const completed = !tasks[taskIndex].completed;
+            const task = tasks[taskIndex];
+            const completed = !task.completed;
             
             // Atualização otimista (muda na tela na hora)
             tasks[taskIndex].completed = completed;
             renderTudo();
 
             try {
-              await apiFetch(`/tasks/${id}`, { method: "PUT", body: JSON.stringify({ completed }) });
+              await apiFetch(`/tasks/${id}`, {
+                method: "PUT",
+                body: JSON.stringify({
+                  name: task.name,
+                  type: task.type,
+                  priority: task.priority,
+                  start: task.start,
+                  end: task.end,
+                  color: task.color,
+                  completed,
+                }),
+              });
             } catch (error) {
               alert("Erro ao atualizar o status da tarefa: " + error.message);
               // Reverte em caso de erro

@@ -110,7 +110,7 @@
       // ============================================
       // CONFIGURAÇÃO
       // ============================================
-      const API_BASE = "/api";
+      const API_BASE = location.port === "5501" ? "http://localhost:3000/api" : "/api";
       const RESET_TOKEN_KEY = "tasklyResetToken";
 
       // ============================================
@@ -301,7 +301,13 @@
             if (!username) throw new Error("Informe o nome de usuário.");
 
             const data = await callApi("/forgot-password", { username });
-            if (data.token) localStorage.setItem(RESET_TOKEN_KEY, data.token);
+            
+            // NOVO: Verifica se o token realmente veio. Se não veio, o usuário não existe.
+            if (!data.token) {
+              throw new Error("Usuário não encontrado. Cadastre-se novamente.");
+            }
+
+            localStorage.setItem(RESET_TOKEN_KEY, data.token);
 
             message.textContent = "Usuário verificado. Defina sua nova senha.";
             message.className = "login-message";
